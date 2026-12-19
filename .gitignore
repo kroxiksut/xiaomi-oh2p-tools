@@ -1,0 +1,35 @@
+# Python and editors
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+
+# Device dumps, personal identifiers, logs and outputs
+*.bin
+*.img
+*.squashfs
+*.encrypt
+*.dump
+*.ota
+*.log
+manifest.json
+verification.json
+state.json
+progress.txt
+commands.log
+backup-*/
+nand-backup-*/
+**/pass1/
+**/pass2/
+**/pass3/
+**/probe/
+**/failed/
+
+# Proprietary firmware and tools: do not redistribute
+update.exe
+Amlogic_Flash_Tool*/
+firmware*/
+OTA*/
