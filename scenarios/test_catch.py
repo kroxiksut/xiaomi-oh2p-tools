@@ -3,6 +3,8 @@ import os, shutil, subprocess, sys, threading, time
 STUB = os.path.dirname(os.path.abspath(__file__))
 CATCH = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "catch_burn_window.py"))
 PY = sys.executable
+# the catcher executes the tool directly: Windows runs the .cmd stub, POSIX the .sh wrapper
+STUB_TOOL = os.path.join(STUB, "stub_update.cmd" if os.name == "nt" else "stub_update.sh")
 ok = True
 
 
@@ -35,7 +37,7 @@ def run(name, events, args=()):
 
     t = threading.Thread(target=sim, daemon=True)
     t.start()
-    p = subprocess.run([PY, CATCH, "--tool", os.path.join(STUB, "stub_update.cmd"), "--log", os.path.join(d, "catch.log")]
+    p = subprocess.run([PY, CATCH, "--tool", STUB_TOOL, "--log", os.path.join(d, "catch.log")]
                        + [a if isinstance(a, str) else a(d) for a in args], env=dict(os.environ, STUB_DIR=d),
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
     log = open(os.path.join(d, "catch.log"), encoding="utf-8").read()
