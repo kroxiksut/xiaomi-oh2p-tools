@@ -33,3 +33,20 @@ update.exe
 Amlogic_Flash_Tool*/
 firmware*/
 OTA*/
+
+# SSH-rootfs build artifacts and secrets (never commit these)
+out/
+work/
+verify-work/
+verify/
+rootfs-manifest.json
+root-patched*
+initial-password*
+password*.txt
+*.secret
+.oh2p-ssh/
+
+# offline scenario scratch (stub update.exe runs)
+scenarios/case_*/
+scenarios/catch_*/
+scenarios/done_*

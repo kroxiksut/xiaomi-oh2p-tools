@@ -379,9 +379,11 @@ class Backup:
     # ---------- reads ----------
     def mread_timeout(self, size):
         """Until the real rate is known: 180 s + a pessimistic 40 KB/s (40 MB -> 20 min).
-        Afterwards: 4x the time the slowest accepted read would need, at least 120 s, at most 45 min."""
+        Afterwards: 4x the time the slowest accepted read would need, at least 240 s, at most 45 min.
+        (The floor covers process startup and host stalls; a healthy full-partition read
+        takes seconds, so the floor only ever matters on a genuinely wedged transfer.)"""
         if self.rate_seen:
-            t = 120 + size / 1024.0 / (min(self.rate_seen) / 4.0)
+            t = 240 + size / 1024.0 / (min(self.rate_seen) / 4.0)
             return min(t, 45 * 60)
         return 180 + size / (40 * 1024)
 

@@ -13,6 +13,8 @@ Read-only diagnostic and backup utilities for **Xiaomi Smart Speaker Pro OH2P**,
 | `scripts/catch_burn_window.py` | Catch the short Amlogic startup window | `identify` only **unless** `--run` is explicitly supplied |
 | `scripts/oh2p_nand_backup.py` | Logical read of eight named partitions; two passes, hashes, log and manifest | `identify`, `mread` |
 | `scripts/verify_backup.py` | Verify backed-up files and coverage, offline | None |
+| `scripts/build_ssh_rootfs.py` | Build a flashable SSH-enabled rootfs from the stock one (Linux/WSL2, root) | None |
+| `scripts/verify_ssh_rootfs.py` | Independent verification of a built SSH rootfs image | None |
 | `tools/fdtdump.py` | Inspect FDT structure in a local DTB dump | None |
 | `tools/ubifs_names.py` | Inspect UBIFS directory metadata of local `data.bin` | None |
 
@@ -43,6 +45,26 @@ The tool's device operations are limited to `identify` and `mread` by the code. 
 
 Readings on the tested unit: 256 MiB logical capacity; eight named partitions (`bootloader`, `tpl`, `boot0`, `boot1`, `system0`, `system1`, `_aml_dtb`, `data`), ~250 MiB total. **This is not a physical whole-chip dump.** Bootloader environment, some service data, NAND OOB/ECC and bad-block table are not included. See [backup details](docs/backup.md) and [limitations](docs/known-limitations.md).
 
+## Build an SSH-enabled rootfs (part 03)
+
+On Linux/WSL2 as root, from the stock `root.squashfs` of a **verified** firmware
+(1.62.41 supported, recognized by SHA-256):
+
+```bash
+sudo python3 scripts/build_ssh_rootfs.py --rootfs seg/1.62.41/root.squashfs --interactive
+sudo python3 scripts/verify_ssh_rootfs.py --image out/root-patched.squashfs \
+     --rootfs seg/1.62.41/root.squashfs --manifest out/rootfs-manifest.json
+```
+
+The four pinned patches in `patches/` change exactly eight files; the build aborts on any
+fuzz, leftover or unexpected change. The password never comes from argv and never goes to
+logs or Git; the hash defaults to sha512crypt (`$6$`, supported by the device's glibc 2.25
+libcrypt in both dropbear and pam_unix), with the stock-compatible `$1$` as `--hash md5`.
+The root filesystem is read-only SquashFS, so `passwd` on the running speaker does not
+persist — see [first SSH login](docs/first-ssh-login.md) for persistent options. Details:
+[build instructions](docs/build-ssh-rootfs.md), [limitations](docs/known-limitations.md).
+**Nothing in this repository flashes the image**; keep a verified NAND backup first.
+
 ## Local-only inspection
 
 ```powershell
@@ -58,7 +80,13 @@ python tools/ubifs_names.py "D:\oh2p-private\backup-YYYYMMDD\pass1\data.bin"
 python -m unittest discover -s tests -v
 ```
 
-These are **offline smoke tests** of syntax, CLI handling, and key safety assumptions. They do not replicate ZCode's original hardware or failure-injection test suite; that suite was not included in the supplied materials. No USB device is accessed during these tests.
+Offline only. `tests/test_safety.py` checks syntax, CLI handling and key safety assumptions;
+`tests/test_build_helpers.py` checks password-hash formats, generated-password strength and
+repository hygiene (no binaries, no real password hashes outside the public stock one,
+`.gitignore` rules present); `tests/test_scenarios.py` runs the failure-injection suite from
+`scenarios/` — a software stand-in (`scenarios/stub_update.py`) mimics `update.exe` answers,
+stalls, short reads and confused sessions, and every scenario verifies that only
+`identify`/`mread` were ever issued. No USB device is accessed during these tests.
 
 ## License and attribution
 
